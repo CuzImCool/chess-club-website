@@ -1,0 +1,1525 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHESS — The Club</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap');
+
+:root {
+  --ink: #20202a;
+  --paper: #fffdf7;
+  --pink: #ff6f91;
+  --orange: #ff9d45;
+  --yellow: #ffe36e;
+  --green: #a8e6a1;
+  --blue: #7dc8ff;
+  --purple: #b9a0ff;
+  --border: 2px solid var(--ink);
+  --shadow: 5px 5px 0 var(--ink);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: 'Space Grotesk', sans-serif;
+  background: #f8edff;
+  overflow-x: hidden;
+}
+
+button, input, textarea { font: inherit; }
+
+button { cursor: pointer; }
+
+#background {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  background: linear-gradient(125deg,#ffb2c6,#ffd98d,#a9e9d0,#a9d8ff,#c8b2ff);
+  background-size: 400% 400%;
+  animation: colorflow 18s ease infinite;
+  transition: filter .6s;
+}
+
+@keyframes colorflow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+#shapes {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.shape {
+  position: absolute;
+  opacity: .48;
+  animation: floatAround linear infinite;
+  border: 2px solid rgba(32,32,42,.35);
+}
+
+.shape.circle { border-radius: 50%; }
+.shape.square { transform: rotate(25deg); }
+.shape.star {
+  border: 0;
+  font-size: 36px;
+  color: #fff;
+}
+
+@keyframes floatAround {
+  from { transform: translateY(110vh) rotate(0deg); }
+  to { transform: translateY(-20vh) rotate(360deg); }
+}
+
+.page {
+  width: min(1100px, calc(100% - 28px));
+  margin: 24px auto 60px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: 2px;
+}
+
+.top-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.small-btn {
+  background: var(--paper);
+  border: var(--border);
+  border-radius: 30px;
+  padding: 9px 15px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: .2s;
+}
+
+.small-btn:hover {
+  transform: translateY(-3px) rotate(-2deg);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.hero {
+  position: relative;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 30px;
+  padding: clamp(25px,6vw,65px);
+  box-shadow: 8px 8px 0 var(--ink);
+  overflow: hidden;
+}
+
+.hero::after {
+  content: "♞";
+  position: absolute;
+  right: 5%;
+  bottom: -65px;
+  font-size: clamp(170px,28vw,310px);
+  color: #f4d9ff;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #61cf86;
+  box-shadow: 0 0 0 4px #61cf862b;
+}
+
+h1 {
+  position: relative;
+  z-index: 1;
+  margin: 18px 0 4px;
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(65px,14vw,145px);
+  line-height: .9;
+  letter-spacing: -9px;
+  font-weight: 800;
+}
+
+.hero-subtitle {
+  position: relative;
+  z-index: 1;
+  max-width: 430px;
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 22px 0;
+}
+
+.hero-buttons {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.main-btn {
+  border: var(--border);
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--ink);
+  padding: 13px 20px;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: .2s;
+}
+
+.main-btn:hover {
+  transform: translate(-2px,-3px) rotate(-1deg);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.main-btn.secondary { background: var(--blue); }
+
+.sticker {
+  position: absolute;
+  z-index: 2;
+  top: 25px;
+  right: 28px;
+  background: var(--pink);
+  border: 2px solid var(--ink);
+  padding: 11px 15px;
+  border-radius: 50%;
+  transform: rotate(10deg);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ticker {
+  margin: 24px 0;
+  overflow: hidden;
+  background: var(--ink);
+  color: white;
+  border-radius: 12px;
+  padding: 12px 0;
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.ticker-track {
+  white-space: nowrap;
+  width: max-content;
+  animation: ticker 25s linear infinite;
+}
+
+@keyframes ticker {
+  to { transform: translateX(-50%); }
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+  margin: 38px 0 15px;
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(24px,5vw,34px);
+  letter-spacing: -1px;
+}
+
+.section-heading span {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  opacity: .7;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+}
+
+.panel {
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 4px 4px 0 var(--ink);
+  min-width: 0;
+  background: var(--paper);
+}
+
+.panel.pink { background: #ffd6e1; }
+.panel.blue { background: #d3edff; }
+.panel.yellow { background: #fff0ad; }
+.panel.green { background: #d7f5d2; }
+.panel.purple { background: #e7dcff; }
+
+.panel h3 {
+  margin: 0 0 13px;
+  font-family: 'Syne', sans-serif;
+  font-size: 21px;
+}
+
+.panel-note {
+  font-size: 12px;
+  opacity: .7;
+  margin-top: -7px;
+  margin-bottom: 16px;
+}
+
+.goal-number {
+  font-family: 'Syne', sans-serif;
+  font-size: 43px;
+  font-weight: 800;
+  letter-spacing: -2px;
+}
+
+.goal-track {
+  height: 15px;
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 30px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+
+.goal-fill {
+  height: 100%;
+  width: 0%;
+  background: repeating-linear-gradient(45deg,#ff6f91 0 10px,#ff9d45 10px 20px);
+  transition: width 1s ease;
+}
+
+.goal-caption {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+}
+
+.member-list {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+}
+
+.member-card {
+  min-width: 0;
+  background: white;
+  border: 1.5px solid var(--ink);
+  border-radius: 13px;
+  padding: 10px 7px;
+  text-align: center;
+  color: var(--ink);
+  text-decoration: none;
+  transition: .2s;
+}
+
+.member-card:hover {
+  transform: translateY(-5px) rotate(1deg);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.member-card img {
+  width: 54px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #eee;
+}
+
+.member-card strong {
+  display: block;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  margin-top: 7px;
+}
+
+.member-card small {
+  display: block;
+  opacity: .6;
+  font-size: 9px;
+  margin-top: 3px;
+}
+
+.event {
+  display: block;
+  text-decoration: none;
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  background: white;
+  border-radius: 12px;
+  padding: 12px;
+  margin: 9px 0;
+  transition: .2s;
+}
+
+.event:hover {
+  transform: translateX(4px);
+  background: #fff6c8;
+}
+
+.event strong { display: block; font-size: 13px; }
+.event small { font-size: 10px; opacity: .65; }
+
+.empty {
+  font-size: 12px;
+  opacity: .65;
+  padding: 12px 0;
+}
+
+.music-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.music-info strong {
+  display: block;
+  font-size: 14px;
+}
+
+.music-info small {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  opacity: .7;
+}
+
+.music-button {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--pink);
+  font-size: 19px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.equalizer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 25px;
+  margin-top: 12px;
+}
+
+.equalizer i {
+  display: block;
+  width: 5px;
+  height: 6px;
+  border-radius: 5px;
+  background: var(--ink);
+}
+
+.equalizer.playing i {
+  animation: equalize .55s ease-in-out infinite alternate;
+}
+
+.equalizer i:nth-child(2n) { animation-delay: .2s; }
+.equalizer i:nth-child(3n) { animation-delay: .35s; }
+
+@keyframes equalize {
+  to { height: 23px; }
+}
+
+.chat-box {
+  height: 250px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.chat-message {
+  font-size: 12px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.chat-message strong {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+
+.chat-form {
+  display: flex;
+  gap: 7px;
+}
+
+.field {
+  width: 100%;
+  min-width: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  padding: 11px;
+  background: white;
+  outline: none;
+}
+
+.field:focus { box-shadow: 0 0 0 3px #b9a0ff80; }
+
+.chat-form button {
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: var(--yellow);
+  padding: 0 15px;
+  font-weight: 800;
+}
+
+.game-area {
+  position: relative;
+  min-height: 205px;
+  background: #fff;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 14px;
+}
+
+.game-stats {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+}
+
+.game-board {
+  position: relative;
+  height: 135px;
+  margin-top: 10px;
+  border-radius: 10px;
+  background-color: #f8e9ff;
+  background-image:
+    linear-gradient(45deg,#d9c4ff 25%,transparent 25%),
+    linear-gradient(-45deg,#d9c4ff 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#d9c4ff 75%),
+    linear-gradient(-45deg,transparent 75%,#d9c4ff 75%);
+  background-size: 36px 36px;
+  background-position: 0 0,0 18px,18px -18px,-18px 0;
+}
+
+.game-piece {
+  position: absolute;
+  font-size: 32px;
+  line-height: 1;
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  transition: left .15s, top .15s;
+  user-select: none;
+}
+
+.game-piece.knight { left: 10px; top: 10px; }
+.game-piece.star { font-size: 24px; left: 180px; top: 70px; }
+
+.game-help {
+  font-size: 10px;
+  opacity: .65;
+  margin-top: 10px;
+}
+
+.footer {
+  text-align: center;
+  padding: 35px 10px;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: #20202a99;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.modal-backdrop.open { display: flex; }
+
+.modal {
+  width: min(420px,100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  padding: 25px;
+  box-shadow: 7px 7px 0 var(--ink);
+}
+
+.modal h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 29px;
+  margin: 0 0 8px;
+}
+
+.modal .field { margin: 7px 0; }
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.status {
+  font-size: 11px;
+  margin-top: 10px;
+  min-height: 15px;
+}
+
+.hidden { display: none !important; }
+
+@media(max-width:680px) {
+  .grid { grid-template-columns: 1fr; }
+  .hero { padding: 30px 22px; }
+  .hero::after { right: -25px; opacity: .7; }
+  h1 { letter-spacing: -5px; }
+  .sticker { top: 13px; right: 13px; }
+  .page { width: calc(100% - 20px); margin-top: 12px; }
+  .panel { padding: 18px; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="background"></div>
+<div id="shapes"></div>
+
+<div class="page">
+
+  <nav class="topbar">
+    <div class="logo">♟ CHESS CLUB</div>
+    <div class="top-actions">
+      <button class="small-btn" onclick="changeTheme()">✳ Change colors</button>
+      <button class="small-btn" id="accountButton" onclick="openAccount()">Log in ↗</button>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="sticker">EST. 2026 ✳</div>
+    <div class="hero-top"><span class="live-dot"></span> A LITTLE PLACE ON THE INTERNET</div>
+    <h1>CHESS<span style="color:#ff6f91">.</span></h1>
+    <p class="hero-subtitle">
+      Good games, interesting people, questionable moves.
+      Come hang out, play chess, and make yourself at home.
+    </p>
+    <div class="hero-buttons">
+      <a href="https://www.chess.com/club/i-tu" target="_blank" rel="noopener" style="text-decoration:none">
+        <button class="main-btn">Visit the club ↗</button>
+      </a>
+      <button class="main-btn secondary" onclick="openAccount()">Join the website +</button>
+    </div>
+  </header>
+
+  <div class="ticker">
+    <div class="ticker-track">
+      ✳ CHESS IS BETTER TOGETHER ✳ MAKE YOUR MOVE ✳ GOOD GAMES ONLY ✳
+      MEET THE COMMUNITY ✳ CHESS IS BETTER TOGETHER ✳ MAKE YOUR MOVE ✳
+      GOOD GAMES ONLY ✳ MEET THE COMMUNITY ✳
+    </div>
+  </div>
+
+  <section>
+    <div class="section-heading">
+      <h2>The community</h2>
+      <span>01 / PEOPLE</span>
+    </div>
+
+    <div class="grid">
+      <div class="panel yellow">
+        <h3>Our little corner</h3>
+        <div class="goal-number"><span id="memberCount">—</span><span style="font-size:19px"> / 300</span></div>
+        <div class="goal-track"><div class="goal-fill" id="goalFill"></div></div>
+        <div class="goal-caption" id="goalCaption">LOADING CLUB MEMBERS...</div>
+      </div>
+
+      <div class="panel pink">
+        <h3>Fresh faces ✳</h3>
+        <p class="panel-note">The newest people in the Chess.com club.</p>
+        <div class="member-list" id="newestMembers">
+          <div class="empty">Finding the newest members...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-heading">
+      <h2>Things to do</h2>
+      <span>02 / THE CLUB</span>
+    </div>
+
+    <div class="grid">
+      <div class="panel blue">
+        <h3>What's happening?</h3>
+        <p class="panel-note">Club events and upcoming games.</p>
+        <div id="eventsList"><div class="empty">Loading events...</div></div>
+      </div>
+
+      <div class="panel purple">
+        <h3>A little soundtrack</h3>
+        <p class="panel-note">Original generated beats. Made right here.</p>
+        <div class="music-row">
+          <div class="music-info">
+            <strong id="musicTitle">Soft-focus beats</strong>
+            <small id="musicStatus">MUSIC OFF</small>
+          </div>
+          <button class="music-button" id="musicButton" onclick="toggleMusic()">▶</button>
+        </div>
+        <div class="equalizer" id="equalizer">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <p class="game-help">Turn the music on whenever you feel like it. Your browser may require a click first.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-heading">
+      <h2>The hangout</h2>
+      <span>03 / COMMUNITY SPACE</span>
+    </div>
+
+    <div class="grid">
+      <div class="panel green">
+        <h3>Community chat</h3>
+        <p class="panel-note">Talk with other people on the website.</p>
+        <div class="chat-box" id="chatBox">
+          <div class="empty">Log in to join the conversation.</div>
+        </div>
+        <form class="chat-form" id="chatForm">
+          <input class="field" id="chatInput" placeholder="Say something..." maxlength="500" autocomplete="off">
+          <button type="submit">Send</button>
+        </form>
+        <div class="status" id="chatStatus"></div>
+      </div>
+
+      <div class="panel pink">
+        <h3>KNIGHT QUEST ♞</h3>
+        <p class="panel-note">A tiny game. Collect the stars.</p>
+        <div class="game-area">
+          <div class="game-stats">
+            <span>SCORE: <strong id="gameScore">0</strong></span>
+            <span>BEST: <strong id="gameBest">0</strong></span>
+          </div>
+          <div class="game-board" id="gameBoard">
+            <button class="game-piece knight" id="knight" aria-label="Move knight">♞</button>
+            <span class="game-piece star" id="star">✦</span>
+          </div>
+          <div class="game-help">Use the arrow keys or WASD to move your knight. Collect ✦ to score!</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    CHESS CLUB · MAKE YOUR MOVE · HAVE A GOOD TIME
+  </div>
+</div>
+
+<!-- ACCOUNT MODAL -->
+<div class="modal-backdrop" id="accountModal" onclick="if(event.target===this)closeAccount()">
+  <div class="modal">
+    <h2 id="modalTitle">Welcome in.</h2>
+    <p class="panel-note" id="modalDescription">Create an account to join the community.</p>
+
+    <div id="signupFields">
+      <input class="field" id="displayName" placeholder="Your display name" maxlength="30">
+      <input class="field" id="chessUsername" placeholder="Your Chess.com username">
+    </div>
+
+    <input class="field" id="email" type="email" placeholder="Email address">
+    <input class="field" id="password" type="password" placeholder="Password">
+
+    <div class="modal-actions">
+      <button class="main-btn" id="authSubmit" onclick="submitAuth()">Create account</button>
+      <button class="small-btn" onclick="toggleAuthMode()" id="authSwitch">Already have an account?</button>
+      <button class="small-btn" onclick="closeAccount()">Close</button>
+    </div>
+    <div class="status" id="authStatus"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================
+   CONFIGURATION
+   Add your Supabase project URL and key.
+========================================= */
+
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+const CLUB_URL = "https://www.chess.com/club/i-tu";
+const CLUB_API = "https://api.chess.com/pub/club/i-tu";
+const TARGET_MEMBERS = 300;
+
+let supabase = null;
+let currentUser = null;
+let chatSubscription = null;
+let authMode = "signup";
+
+/* =========================================
+   BACKGROUND DECORATIONS
+========================================= */
+
+const shapeContainer = document.getElementById("shapes");
+
+function makeShapes() {
+  shapeContainer.innerHTML = "";
+  const types = ["circle","square","star"];
+
+  for (let i = 0; i < 25; i++) {
+    const shape = document.createElement("div");
+    const type = types[Math.floor(Math.random() * types.length)];
+    shape.className = "shape " + type;
+
+    const size = 12 + Math.random() * 38;
+    shape.style.width = size + "px";
+    shape.style.height = size + "px";
+    shape.style.left = Math.random() * 100 + "%";
+    shape.style.animationDuration = (14 + Math.random() * 24) + "s";
+    shape.style.animationDelay = (-Math.random() * 30) + "s";
+
+    if (type === "star") {
+      shape.textContent = ["✳","✦","✧","＋"][Math.floor(Math.random()*4)];
+      shape.style.width = "auto";
+      shape.style.height = "auto";
+    }
+
+    shapeContainer.appendChild(shape);
+  }
+}
+
+makeShapes();
+
+/* Click anywhere on the background to make a little color burst. */
+document.addEventListener("click", function(e) {
+  if (e.target.closest("button,a,input,textarea,.modal")) return;
+
+  const burst = document.createElement("div");
+  burst.textContent = ["✦","✳","＋","✧"][Math.floor(Math.random()*4)];
+  burst.style.cssText = `
+    position:fixed;
+    left:${e.clientX}px;
+    top:${e.clientY}px;
+    z-index:10;
+    pointer-events:none;
+    font-size:28px;
+    color:${["#ff6f91","#ff9d45","#7dc8ff","#a8e6a1"][Math.floor(Math.random()*4)]};
+    animation:burstAway .8s ease forwards;
+  `;
+  document.body.appendChild(burst);
+  setTimeout(() => burst.remove(), 850);
+});
+
+const burstStyle = document.createElement("style");
+burstStyle.textContent = `
+@keyframes burstAway {
+  from { transform:translate(-50%,-50%) scale(.5) rotate(0); opacity:1; }
+  to { transform:translate(-50%,-130%) scale(1.7) rotate(80deg); opacity:0; }
+}`;
+document.head.appendChild(burstStyle);
+
+/* =========================================
+   COLOR THEMES
+========================================= */
+
+const themes = [
+  "linear-gradient(125deg,#ffb2c6,#ffd98d,#a9e9d0,#a9d8ff,#c8b2ff)",
+  "linear-gradient(125deg,#ff9d45,#ffe36e,#ff8cba,#b9a0ff,#7dc8ff)",
+  "linear-gradient(125deg,#a8e6a1,#7dc8ff,#b9a0ff,#ffb2c6,#ffe36e)",
+  "linear-gradient(125deg,#b9a0ff,#ff6f91,#ff9d45,#ffe36e,#a8e6a1)",
+  "linear-gradient(125deg,#7dc8ff,#a8e6a1,#ffe36e,#ff9d45,#ff6f91)"
+];
+
+let themeIndex = 0;
+
+function changeTheme() {
+  themeIndex = (themeIndex + 1) % themes.length;
+  const bg = document.getElementById("background");
+  bg.style.animation = "none";
+  bg.style.background = themes[themeIndex];
+  bg.style.backgroundSize = "400% 400%";
+  void bg.offsetWidth;
+  bg.style.animation = "colorflow 18s ease infinite";
+  makeShapes();
+}
+
+/* =========================================
+   CHESS.COM CLUB DATA
+========================================= */
+
+function safeChessUsername(username) {
+  return String(username || "").replace(/[^a-zA-Z0-9_-]/g, "");
+}
+
+function updateGoal(count) {
+  const percent = Math.min(100, (count / TARGET_MEMBERS) * 100);
+  document.getElementById("memberCount").textContent = count.toLocaleString();
+  document.getElementById("goalFill").style.width = percent + "%";
+  document.getElementById("goalCaption").textContent =
+    count >= TARGET_MEMBERS
+      ? "300 REACHED. WHAT A COMMUNITY!"
+      : Math.round(percent) + "% OF THE WAY TO 300 MEMBERS";
+}
+
+async function loadClub() {
+  try {
+    const response = await fetch(CLUB_API);
+    if (!response.ok) throw new Error("Club API unavailable");
+
+    const club = await response.json();
+    updateGoal(Number(club.members_count || 0));
+  } catch (error) {
+    document.getElementById("goalCaption").textContent =
+      "COULD NOT LOAD CLUB COUNT — API CONNECTION NEEDED";
+    console.warn("Club data:", error);
+  }
+}
+
+async function loadNewestMembers() {
+  const container = document.getElementById("newestMembers");
+
+  try {
+    const response = await fetch(CLUB_API + "/members");
+    if (!response.ok) throw new Error("Members API unavailable");
+
+    const data = await response.json();
+    const all = [
+      ...(data.weekly || []),
+      ...(data.monthly || []),
+      ...(data.all_time || [])
+    ];
+
+    const unique = new Map();
+
+    all.forEach(member => {
+      const username = safeChessUsername(member.username);
+      if (!username) return;
+
+      const previous = unique.get(username);
+      if (!previous || Number(member.joined || 0) > Number(previous.joined || 0)) {
+        unique.set(username, member);
+      }
+    });
+
+    const newest = [...unique.values()]
+      .sort((a,b) => Number(b.joined || 0) - Number(a.joined || 0))
+      .slice(0,3);
+
+    if (!newest.length) {
+      container.innerHTML = '<div class="empty">No members found yet.</div>';
+      return;
+    }
+
+    container.innerHTML = "";
+
+    for (const member of newest) {
+      const username = safeChessUsername(member.username);
+      let avatar = "https://www.chess.com/bundles/web/images/user-image.007dad08.svg";
+
+      try {
+        const playerResponse = await fetch(
+          "https://api.chess.com/pub/player/" + encodeURIComponent(username)
+        );
+        if (playerResponse.ok) {
+          const player = await playerResponse.json();
+          if (player.avatar) avatar = player.avatar;
+        }
+      } catch (e) {}
+
+      const card = document.createElement("a");
+      card.className = "member-card";
+      card.href = "https://www.chess.com/member/" + encodeURIComponent(username);
+      card.target = "_blank";
+      card.rel = "noopener";
+
+      const image = document.createElement("img");
+      image.src = avatar;
+      image.alt = username;
+      image.loading = "lazy";
+
+      const name = document.createElement("strong");
+      name.textContent = username;
+
+      const label = document.createElement("small");
+      label.textContent = "NEW MEMBER";
+
+      card.append(image,name,label);
+      container.appendChild(card);
+    }
+  } catch (error) {
+    container.innerHTML =
+      '<div class="empty">Chess.com member data could not load in this browser. A small API proxy may be needed.</div>';
+    console.warn("Newest members:", error);
+  }
+}
+
+/* =========================================
+   EVENTS
+   Events are managed in the Supabase table.
+========================================= */
+
+async function loadEvents() {
+  const container = document.getElementById("eventsList");
+
+  if (!supabase) {
+    container.innerHTML =
+      '<div class="empty">Connect Supabase to display club events.</div>';
+    return;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("club_events")
+      .select("id,title,event_date,description,event_url")
+      .order("event_date", { ascending: true })
+      .limit(5);
+
+    if (error) throw error;
+
+    if (!data || !data.length) {
+      container.innerHTML = '<div class="empty">No events posted yet. Check back soon!</div>';
+      return;
+    }
+
+    container.innerHTML = "";
+
+    data.forEach(event => {
+      const link = document.createElement("a");
+      link.className = "event";
+      link.href = validEventUrl(event.event_url) || CLUB_URL;
+      link.target = "_blank";
+      link.rel = "noopener";
+
+      const title = document.createElement("strong");
+      title.textContent = event.title || "Club event";
+
+      const date = document.createElement("small");
+      date.textContent = event.event_date
+        ? new Date(event.event_date).toLocaleString()
+        : "Date to be announced";
+
+      link.append(title,date);
+
+      if (event.description) {
+        const description = document.createElement("small");
+        description.textContent = " — " + event.description;
+        link.appendChild(description);
+      }
+
+      container.appendChild(link);
+    });
+  } catch (error) {
+    container.innerHTML = '<div class="empty">Could not load events.</div>';
+    console.warn("Events:", error);
+  }
+}
+
+function validEventUrl(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || !(
+      parsed.hostname === "chess.com" ||
+      parsed.hostname.endsWith(".chess.com")
+    )) return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+/* =========================================
+   SUPABASE AUTHENTICATION
+========================================= */
+
+function setupSupabase() {
+  if (
+    !SUPABASE_URL.startsWith("https://") ||
+    SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")
+  ) {
+    console.warn("Add your Supabase project URL and publishable key.");
+    document.getElementById("chatStatus").textContent =
+      "Website accounts and chat need Supabase setup.";
+    loadEvents();
+    return;
+  }
+
+  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  supabase.auth.onAuthStateChange((_event, session) => {
+    currentUser = session?.user || null;
+    updateAccountButton();
+    updateChatAccess();
+  });
+
+  supabase.auth.getSession().then(({data}) => {
+    currentUser = data.session?.user || null;
+    updateAccountButton();
+    updateChatAccess();
+  });
+
+  loadEvents();
+}
+
+function updateAccountButton() {
+  const button = document.getElementById("accountButton");
+  if (currentUser) {
+    button.textContent = "My account ↗";
+  } else {
+    button.textContent = "Log in ↗";
+  }
+}
+
+function openAccount() {
+  document.getElementById("accountModal").classList.add("open");
+  if (currentUser) {
+    document.getElementById("modalTitle").textContent = "You're signed in!";
+    document.getElementById("modalDescription").textContent =
+      currentUser.email || "Welcome back.";
+    document.getElementById("signupFields").classList.add("hidden");
+    document.getElementById("authSubmit").textContent = "Log out";
+    document.getElementById("authSwitch").classList.add("hidden");
+  } else {
+    setAuthMode("signup");
+  }
+}
+
+function closeAccount() {
+  document.getElementById("accountModal").classList.remove("open");
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const signup = mode === "signup";
+
+  document.getElementById("modalTitle").textContent =
+    signup ? "Welcome in." : "Welcome back.";
+  document.getElementById("modalDescription").textContent =
+    signup ? "Create an account to join the community." : "Log in to your account.";
+  document.getElementById("signupFields").classList.toggle("hidden", !signup);
+  document.getElementById("authSubmit").textContent =
+    signup ? "Create account" : "Log in";
+  document.getElementById("authSwitch").textContent =
+    signup ? "Already have an account?" : "Need an account?";
+  document.getElementById("authSwitch").classList.remove("hidden");
+  document.getElementById("authStatus").textContent = "";
+}
+
+function toggleAuthMode() {
+  setAuthMode(authMode === "signup" ? "login" : "signup");
+}
+
+async function submitAuth() {
+  const status = document.getElementById("authStatus");
+  status.textContent = "";
+
+  if (!supabase) {
+    status.textContent = "Supabase hasn't been connected yet.";
+    return;
+  }
+
+  if (currentUser) {
+    const {error} = await supabase.auth.signOut();
+    if (error) status.textContent = error.message;
+    else {
+      currentUser = null;
+      updateAccountButton();
+      updateChatAccess();
+      closeAccount();
+    }
+    return;
+  }
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    status.textContent = "Enter your email and password.";
+    return;
+  }
+
+  try {
+    if (authMode === "signup") {
+      const displayName = document.getElementById("displayName").value.trim();
+      const chessUsername = safeChessUsername(
+        document.getElementById("chessUsername").value.trim()
+      );
+
+      if (!displayName || !chessUsername) {
+        status.textContent = "Add your display name and Chess.com username.";
+        return;
+      }
+
+      const {error} = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            display_name: displayName,
+            chess_username: chessUsername
+          }
+        }
+      });
+
+      if (error) throw error;
+      status.textContent =
+        "Account created! Check your email if confirmation is required.";
+    } else {
+      const {error} = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+      if (error) throw error;
+      closeAccount();
+    }
+  } catch (error) {
+    status.textContent = error.message || "Something went wrong.";
+  }
+}
+
+/* =========================================
+   CHAT
+========================================= */
+
+function updateChatAccess() {
+  const input = document.getElementById("chatInput");
+  const button = document.querySelector("#chatForm button");
+  const box = document.getElementById("chatBox");
+
+  input.disabled = !currentUser;
+  button.disabled = !currentUser;
+
+  if (!currentUser) {
+    box.innerHTML = '<div class="empty">Log in to join the conversation.</div>';
+    document.getElementById("chatStatus").textContent = "You need an account to chat.";
+    if (chatSubscription) {
+      supabase.removeChannel(chatSubscription);
+      chatSubscription = null;
+    }
+    return;
+  }
+
+  document.getElementById("chatStatus").textContent = "You're in. Say hello!";
+  loadChat();
+}
+
+async function loadChat() {
+  if (!supabase || !currentUser) return;
+
+  const box = document.getElementById("chatBox");
+  box.innerHTML = '<div class="empty">Loading messages...</div>';
+
+  const {data,error} = await supabase
+    .from("chat_messages")
+    .select("id,message,created_at,user_id,profiles(display_name)")
+    .order("created_at", {ascending: true})
+    .limit(60);
+
+  if (error) {
+    box.innerHTML = '<div class="empty">Chat could not load.</div>';
+    console.warn(error);
+    return;
+  }
+
+  box.innerHTML = "";
+  (data || []).forEach(addChatMessage);
+  box.scrollTop = box.scrollHeight;
+
+  if (chatSubscription) supabase.removeChannel(chatSubscription);
+
+  chatSubscription = supabase
+    .channel("public-chat-room")
+    .on("postgres_changes", {
+      event: "INSERT",
+      schema: "public",
+      table: "chat_messages"
+    }, async payload => {
+      const {data: message} = await supabase
+        .from("chat_messages")
+        .select("id,message,created_at,user_id,profiles(display_name)")
+        .eq("id", payload.new.id)
+        .maybeSingle();
+
+      if (message) {
+        addChatMessage(message);
+        box.scrollTop = box.scrollHeight;
+      }
+    })
+    .subscribe();
+}
+
+function addChatMessage(message) {
+  const box = document.getElementById("chatBox");
+  const item = document.createElement("div");
+  item.className = "chat-message";
+
+  const name = document.createElement("strong");
+  const profile = Array.isArray(message.profiles)
+    ? message.profiles[0]
+    : message.profiles;
+
+  name.textContent = profile?.display_name || "Chess member";
+
+  const content = document.createElement("span");
+  content.textContent = message.message || "";
+
+  item.append(name,content);
+  box.appendChild(item);
+}
+
+document.getElementById("chatForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!supabase || !currentUser) return;
+
+  const input = document.getElementById("chatInput");
+  const message = input.value.trim();
+  if (!message) return;
+
+  input.disabled = true;
+
+  const {error} = await supabase.from("chat_messages").insert({
+    user_id: currentUser.id,
+    message
+  });
+
+  input.disabled = false;
+
+  if (error) {
+    document.getElementById("chatStatus").textContent = error.message;
+  } else {
+    input.value = "";
+    input.focus();
+  }
+});
+
+/* =========================================
+   ORIGINAL GENERATED CHILL MUSIC
+========================================= */
+
+let audioContext = null;
+let musicTimer = null;
+let musicPlaying = false;
+let musicStep = 0;
+
+const notes = [261.63,329.63,392,493.88,392,329.63,293.66,349.23];
+const bassNotes = [130.81,146.83,164.81,196];
+
+function playNote(frequency, duration, volume, type="sine", delay=0) {
+  if (!audioContext) return;
+
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+
+  oscillator.type = type;
+  oscillator.frequency.value = frequency;
+
+  gain.gain.setValueAtTime(0.0001, audioContext.currentTime + delay);
+  gain.gain.exponentialRampToValueAtTime(
+    volume,
+    audioContext.currentTime + delay + .03
+  );
+  gain.gain.exponentialRampToValueAtTime(
+    0.0001,
+    audioContext.currentTime + delay + duration
+  );
+
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+
+  oscillator.start(audioContext.currentTime + delay);
+  oscillator.stop(audioContext.currentTime + delay + duration + .05);
+}
+
+function musicBeat() {
+  if (!musicPlaying) return;
+
+  const note = notes[musicStep % notes.length];
+  playNote(note, .65, .055, "sine");
+
+  if (musicStep % 4 === 0) {
+    playNote(bassNotes[Math.floor(musicStep / 4) % bassNotes.length], .9, .09, "triangle");
+  }
+
+  if (musicStep % 2 === 0) {
+    playNote(note * 2, .3, .018, "sine", .16);
+  }
+
+  musicStep++;
+}
+
+function toggleMusic() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  if (audioContext.state === "suspended") audioContext.resume();
+
+  musicPlaying = !musicPlaying;
+
+  document.getElementById("musicButton").textContent =
+    musicPlaying ? "Ⅱ" : "▶";
+
+  document.getElementById("musicStatus").textContent =
+    musicPlaying ? "NOW PLAYING · ORIGINAL BEAT" : "MUSIC OFF";
+
+  document.getElementById("equalizer").classList.toggle("playing",musicPlaying);
+
+  if (musicPlaying) {
+    musicBeat();
+    musicTimer = setInterval(musicBeat, 450);
+  } else {
+    clearInterval(musicTimer);
+  }
+}
+
+/* =========================================
+   KNIGHT QUEST MINI-GAME
+========================================= */
+
+const board = document.getElementById("gameBoard");
+const knight = document.getElementById("knight");
+const star = document.getElementById("star");
+
+let knightX = 0;
+let knightY = 0;
+let score = 0;
+let best = Number(localStorage.getItem("chessKnightBest") || 0);
+
+document.getElementById("gameBest").textContent = best;
+
+function placePieces() {
+  const maxX = Math.max(0, board.clientWidth - 45);
+  const maxY = Math.max(0, board.clientHeight - 45);
+
+  knightX = Math.max(0, Math.min(knightX,maxX));
+  knightY = Math.max(0, Math.min(knightY,maxY));
+
+  knight.style.left = knightX + "px";
+  knight.style.top = knightY + "px";
+
+  star.style.left = Math.floor(Math.random() * maxX) + "px";
+  star.style.top = Math.floor(Math.random() * maxY) + "px";
+}
+
+function moveKnight(dx,dy) {
+  const maxX = Math.max(0,board.clientWidth - 45);
+  const maxY = Math.max(0,board.clientHeight - 45);
+
+  knightX = Math.max(0,Math.min(maxX,knightX + dx));
+  knightY = Math.max(0,Math.min(maxY,knightY + dy));
+
+  knight.style.left = knightX + "px";
+  knight.style.top = knightY + "px";
+
+  checkStar();
+}
+
+function checkStar() {
+  const starX = parseFloat(star.style.left) || 0;
+  const starY = parseFloat(star.style.top) || 0;
+
+  if (Math.abs(knightX-starX) < 30 && Math.abs(knightY-starY) < 30) {
+    score++;
+    document.getElementById("gameScore").textContent = score;
+
+    if (score > best) {
+      best = score;
+      localStorage.setItem("chessKnightBest",best);
+      document.getElementById("gameBest").textContent = best;
+    }
+
+    placePieces();
+  }
+}
+
+document.addEventListener("keydown", event => {
+  if (document.activeElement.matches("input,textarea")) return;
+
+  const key = event.key.toLowerCase();
+  const moves = {
+    arrowup:[0,-25], w:[0,-25],
+    arrowdown:[0,25], s:[0,25],
+    arrowleft:[-25,0], a:[-25,0],
+    arrowright:[25,0], d:[25,0]
+  };
+
+  if (moves[key]) {
+    event.preventDefault();
+    moveKnight(...moves[key]);
+  }
+});
+
+knight.addEventListener("click", () => {
+  moveKnight(25,0);
+});
+
+window.addEventListener("resize",placePieces);
+placePieces();
+
+/* =========================================
+   START EVERYTHING
+========================================= */
+
+loadClub();
+loadNewestMembers();
+setupSupabase();
+
+setInterval(loadClub,60000);
+setInterval(loadNewestMembers,300000);
+</script>
+
+</body>
+</html>
